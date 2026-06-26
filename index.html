@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>요인 회전 — 좌표축이 도는 것을 직접 보기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --paper:#FBFAF8; --ink:#1C1B19; --muted:#6B6A66; --faint:#9A9892;
+    --line:#E7E5DE; --line2:#D2CFC6; --card:#FFFFFF;
+    --f1:#1D9E75; --f1d:#0F6E56; --f1bg:#E1F5EE;
+    --f2:#6C63D8; --f2d:#3C3489; --f2bg:#EEEDFE;
+    --warn:#BA7517; --warnbg:#FAEEDA; --warnd:#854F0B;
+    --ok:#3B6D11; --okbg:#EAF3DE; --okd:#27500A;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --radius:9px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#17171A; --ink:#ECEBE7; --muted:#A6A49E; --faint:#74726C;
+      --line:#2C2C30; --line2:#3A3A3F; --card:#1F1F23;
+      --f1:#5DCAA5; --f1d:#9FE1CB; --f1bg:#103A30;
+      --f2:#9C95E8; --f2d:#CECBF6; --f2bg:#262157;
+      --warn:#EF9F27; --warnbg:#3A2A0F; --warnd:#FAC775;
+      --ok:#97C459; --okbg:#1F2E10; --okd:#C0DD97;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+    padding:28px 20px 48px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  header{margin-bottom:22px;border-bottom:1px solid var(--line);padding-bottom:18px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px}
+  h1{font-size:26px;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
+  .thesis{font-size:15px;color:var(--muted);margin:0;max-width:60ch}
+  .thesis b{color:var(--ink);font-weight:600}
+
+  .main{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+  .left{flex:1 1 320px;min-width:300px;max-width:400px}
+  .right{flex:1 1 320px;min-width:300px}
+
+  svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px}
+  .legendrow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:10px}
+  .lgd{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .swdot{width:10px;height:10px;border-radius:50%}
+  .swax{width:16px;height:0;border-top:3px solid;border-radius:2px}
+
+  .ctrlcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  .sliderrow{display:flex;align-items:center;gap:14px}
+  .sliderrow label{font-size:13px;color:var(--muted);white-space:nowrap;font-weight:500}
+  input[type=range]{flex:1;accent-color:var(--f1);height:22px}
+  .theta{font-family:var(--mono);font-size:16px;font-weight:600;min-width:48px;text-align:right}
+  .btns{display:flex;gap:9px;margin-top:14px}
+  button{
+    flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    font-family:inherit;font-size:13.5px;font-weight:500;color:var(--ink);
+    background:transparent;border:1px solid var(--line2);border-radius:var(--radius);
+    padding:9px 10px;cursor:pointer;transition:background .12s,border-color .12s;
+  }
+  button:hover{background:var(--paper);border-color:var(--ink)}
+  button:active{transform:scale(.985)}
+  button:focus-visible{outline:2px solid var(--f1);outline-offset:2px}
+  .ic{width:17px;height:17px;flex:none}
+
+  .status{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border-radius:var(--radius);font-size:13px;line-height:1.45;margin-bottom:14px;border:1px solid transparent}
+  .status .ic{margin-top:1px}
+
+  .varcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+  .varhead{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin-bottom:9px;flex-wrap:wrap}
+  .varhead b{font-family:var(--mono);color:var(--ink);font-weight:600;font-size:13px}
+  .vbar{display:flex;height:20px;border-radius:7px;overflow:hidden;border:1px solid var(--line)}
+  .vbar>div{height:100%}
+  .vlabels{display:flex;justify-content:space-between;font-size:12px;margin-top:7px;font-family:var(--mono)}
+
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  thead td{font-size:11px;color:var(--faint);font-weight:600;padding:0 6px 6px;text-transform:uppercase;letter-spacing:.04em}
+  tbody td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:middle}
+  tbody tr{transition:background .12s}
+  tbody tr.active{background:var(--paper)}
+  tbody tr.cross{box-shadow:inset 2px 0 0 var(--warn)}
+  .qcell{font-weight:600;font-family:var(--mono);font-size:12.5px;width:42px}
+  .cell{display:flex;align-items:center;gap:8px}
+  .track{position:relative;flex:1;height:8px;border-radius:5px;background:var(--paper);border:1px solid var(--line)}
+  .mid{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:var(--line2)}
+  .fill{position:absolute;top:0;bottom:0;border-radius:5px}
+  .num{font-family:var(--mono);font-size:12px;min-width:38px;text-align:right}
+
+  .recap{margin-top:32px;border-top:1px solid var(--line);padding-top:22px}
+  .recap h2{font-size:16px;font-weight:600;margin:0 0 14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
+  .rc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 15px}
+  .rcnum{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--f1d);margin-bottom:5px}
+  .rc:nth-child(2) .rcnum{color:var(--f2d)}
+  .rc:nth-child(3) .rcnum{color:var(--warnd)}
+  .rct{font-size:14px;font-weight:600;margin-bottom:4px}
+  .rcd{font-size:12.5px;color:var(--muted);line-height:1.5}
+  footer{margin-top:26px;font-size:11.5px;color:var(--faint);text-align:center}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  @media (max-width:560px){ h1{font-size:22px} body{padding:20px 14px 40px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">탐색적 요인분석 · 회전의 기하학</p>
+    <h1>좌표축이 도는 것을 직접 보기</h1>
+    <p class="thesis">문항(점)은 <b>한 번도 움직이지 않습니다</b>. 움직이는 건 그것을 바라보는 두 요인 축뿐이에요. 축이 점 무리를 관통하는 각도가 되면 <b>단순 구조</b>가 되고, 그동안 총 설명분산은 <b>한 치도 변하지 않습니다</b>.</p>
+  </header>
+
+  <h2 class="sr-only">요인 회전 인터랙티브. 슬라이더로 회전각을 조절하면 두 요인 축이 회전하고, 고정된 문항 점들의 적재량과 변량 분배가 갱신됩니다.</h2>
+
+  <div class="main">
+    <div class="left">
+      <svg id="plot" viewBox="0 0 360 360" role="img" aria-label="요인 적재 평면">
+        <defs>
+          <marker id="arrF1" markerWidth="9" markerHeight="9" refX="6" refY="3.2" orient="auto"><path d="M0,0 L6.5,3.2 L0,6.4 Z" fill="var(--f1)"/></marker>
+          <marker id="arrF2" markerWidth="9" markerHeight="9" refX="6" refY="3.2" orient="auto"><path d="M0,0 L6.5,3.2 L0,6.4 Z" fill="var(--f2)"/></marker>
+        </defs>
+        <circle cx="180" cy="180" r="145" fill="none" stroke="var(--line)"/>
+        <circle cx="180" cy="180" r="72.5" fill="none" stroke="var(--line)"/>
+        <line id="projF1" stroke="var(--f1)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0"/>
+        <line id="projF2" stroke="var(--f2)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0"/>
+        <line id="axF1" stroke="var(--f1)" stroke-width="2.5" marker-end="url(#arrF1)"/>
+        <line id="axF2" stroke="var(--f2)" stroke-width="2.5" marker-end="url(#arrF2)"/>
+        <text id="lblF1" font-size="14" font-weight="700" text-anchor="middle" fill="var(--f1d)">F1</text>
+        <text id="lblF2" font-size="14" font-weight="700" text-anchor="middle" fill="var(--f2d)">F2</text>
+        <circle id="footF1" r="3.2" fill="var(--f1)" opacity="0"/>
+        <circle id="footF2" r="3.2" fill="var(--f2)" opacity="0"/>
+        <circle cx="180" cy="180" r="2.5" fill="var(--faint)"/>
+        <g id="ptlayer"></g>
+      </svg>
+      <div class="legendrow">
+        <span class="lgd"><span class="swdot" style="background:var(--f1)"></span>요인 1 묶음</span>
+        <span class="lgd"><span class="swdot" style="background:var(--f2)"></span>요인 2 묶음</span>
+        <span class="lgd"><span class="swax" style="border-color:var(--f1)"></span>F1 축</span>
+        <span class="lgd"><span class="swax" style="border-color:var(--f2)"></span>F2 축</span>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="ctrlcard">
+        <div class="sliderrow">
+          <label for="sld">회전각 θ</label>
+          <input type="range" id="sld" min="0" max="90" step="1" value="75" aria-label="회전각">
+          <span class="theta" id="thetaOut">75°</span>
+        </div>
+        <div class="btns">
+          <button id="playBtn" type="button">
+            <svg class="ic" id="playIc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+            <span id="playTxt">자동 회전</span>
+          </button>
+          <button id="alignBtn" type="button">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/></svg>
+            단순 구조로 정렬
+          </button>
+        </div>
+      </div>
+
+      <div class="status" id="statusBox">
+        <svg class="ic" id="statusIc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+        <span id="statusText"></span>
+      </div>
+
+      <div class="varcard">
+        <div class="varhead">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;color:var(--muted)"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          총 설명분산 Σh² <span style="color:var(--faint)">(회전과 무관하게 고정)</span> = <b id="totVar">0</b>
+        </div>
+        <div class="vbar">
+          <div id="barF1" style="background:var(--f1)"></div>
+          <div id="barF2" style="background:var(--f2)"></div>
+        </div>
+        <div class="vlabels">
+          <span style="color:var(--f1d)">F1 분산 <span id="f1var">0</span></span>
+          <span style="color:var(--f2d)">F2 분산 <span id="f2var">0</span></span>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><td class="qcell">문항</td><td>F1 적재량</td><td>F2 적재량</td></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="recap">
+    <h2>세 가지만 확인하면 됩니다</h2>
+    <div class="cards">
+      <div class="rc">
+        <div class="rcnum">01 · 점은 고정</div>
+        <div class="rct">데이터는 그대로</div>
+        <div class="rcd">점의 위치(=문항 간 상관 구조)는 바뀌지 않아요. 슬라이더가 움직이는 건 오직 두 축, 즉 우리가 데이터를 바라보는 좌표계입니다.</div>
+      </div>
+      <div class="rc">
+        <div class="rcnum">02 · 총량 불변</div>
+        <div class="rct">막대 전체 길이는 항상 같음</div>
+        <div class="rcd">위 변량 막대의 전체 길이(Σh²)는 어떤 각도에서도 동일합니다. 회전은 설명력의 총량을 늘리거나 줄이지 못해요.</div>
+      </div>
+      <div class="rc">
+        <div class="rcnum">03 · 배분만 변화</div>
+        <div class="rct">몫이 옮겨가며 패턴이 단순해짐</div>
+        <div class="rcd">F1·F2가 나눠 갖는 몫(막대의 분할선)만 이동합니다. 축이 묶음을 관통하는 순간 각 문항이 한 요인에만 실리는 단순 구조가 돼요.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>표 행이나 점에 마우스를 올리면 그 문항이 두 축에 어떻게 투영(=적재)되는지 점선으로 보여줍니다. · 직교 회전(축이 90° 유지) 기준</footer>
+</div>
+
+<script>
+(function(){
+  var PTS=[
+    {q:'Q1',deg:21,r:0.80,g:1},{q:'Q2',deg:26,r:0.86,g:1},{q:'Q3',deg:31,r:0.79,g:1},
+    {q:'Q4',deg:36,r:0.84,g:1},{q:'Q5',deg:41,r:0.77,g:1},
+    {q:'Q6',deg:114,r:0.66,g:2},{q:'Q7',deg:121,r:0.72,g:2},{q:'Q8',deg:128,r:0.69,g:2}
+  ];
+  var CX=180,CY=180,S=145,L=158,HI=0.40;
+  var SVGNS='http://www.w3.org/2000/svg';
+  var $=function(id){return document.getElementById(id);};
+  var css=function(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();};
+  var theta=75, mode='idle', hover=null, twFrom=0, tw0=0;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  PTS.forEach(function(p){
+    p.x=p.r*Math.cos(p.deg*Math.PI/180); p.y=p.r*Math.sin(p.deg*Math.PI/180);
+    p.sx=CX+p.x*S; p.sy=CY-p.y*S;
+  });
+
+  var ptlayer=$('ptlayer'), tblBody=$('tblBody'); var rows=[];
+  PTS.forEach(function(p,i){
+    var c=p.g===1?'var(--f1)':'var(--f2)', cd=p.g===1?'var(--f1d)':'var(--f2d)';
+    var g=document.createElementNS(SVGNS,'g');
+    var circ=document.createElementNS(SVGNS,'circle');
+    circ.setAttribute('cx',p.sx.toFixed(1)); circ.setAttribute('cy',p.sy.toFixed(1));
+    circ.setAttribute('r','6'); circ.setAttribute('fill',c); circ.setAttribute('stroke',cd); circ.setAttribute('stroke-width','1.2');
+    var t=document.createElementNS(SVGNS,'text');
+    t.setAttribute('x',(p.sx+9).toFixed(1)); t.setAttribute('y',(p.sy-7).toFixed(1));
+    t.setAttribute('font-size','10.5'); t.setAttribute('fill','var(--muted)'); t.setAttribute('font-weight','600');
+    t.textContent=p.q;
+    g.appendChild(circ); g.appendChild(t); g.style.cursor='default';
+    g.addEventListener('mouseenter',function(){hover=i;render();});
+    g.addEventListener('mouseleave',function(){hover=null;render();});
+    ptlayer.appendChild(g); p.circle=circ;
+
+    var tr=document.createElement('tr');
+    var td0=document.createElement('td'); td0.className='qcell'; td0.style.color=cd; td0.textContent=p.q;
+    tr.appendChild(td0);
+    function mk(){
+      var td=document.createElement('td');
+      var cell=document.createElement('div'); cell.className='cell';
+      var track=document.createElement('div'); track.className='track';
+      var mid=document.createElement('div'); mid.className='mid';
+      var fill=document.createElement('div'); fill.className='fill';
+      track.appendChild(mid); track.appendChild(fill);
+      var num=document.createElement('span'); num.className='num';
+      cell.appendChild(track); cell.appendChild(num); td.appendChild(cell); tr.appendChild(td);
+      return {fill:fill,num:num};
+    }
+    var a=mk(), b=mk();
+    tr.addEventListener('mouseenter',function(){hover=i;render();});
+    tr.addEventListener('mouseleave',function(){hover=null;render();});
+    tblBody.appendChild(tr);
+    rows.push({tr:tr,b1:a.fill,n1:a.num,b2:b.fill,n2:b.num});
+  });
+
+  function setBar(fill,num,val,c){
+    var hi=Math.abs(val)>=HI;
+    fill.style.width=(Math.abs(val)*50)+'%';
+    fill.style.left=(val>=0?50:50+val*50)+'%';
+    fill.style.background=c; fill.style.opacity=hi?'1':'.3';
+    num.textContent=(val>=0?' ':'')+val.toFixed(2);
+    num.style.color=hi?'var(--ink)':'var(--faint)';
+    num.style.fontWeight=hi?'600':'400';
+  }
+
+  var ICONS={
+    ok:'<polyline points="20 6 9 17 4 12"/>',
+    warn:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
+  };
+
+  function render(){
+    var th=theta*Math.PI/180;
+    var u1x=Math.cos(th),u1y=Math.sin(th),u2x=Math.cos(th+Math.PI/2),u2y=Math.sin(th+Math.PI/2);
+    function axis(id,lid,ux,uy){
+      var ln=$(id);
+      ln.setAttribute('x1',(CX-ux*L).toFixed(1)); ln.setAttribute('y1',(CY+uy*L).toFixed(1));
+      ln.setAttribute('x2',(CX+ux*L).toFixed(1)); ln.setAttribute('y2',(CY-uy*L).toFixed(1));
+      var lb=$(lid); lb.setAttribute('x',(CX+ux*L*1.075).toFixed(1)); lb.setAttribute('y',(CY-uy*L*1.075+4).toFixed(1));
+    }
+    axis('axF1','lblF1',u1x,u1y); axis('axF2','lblF2',u2x,u2y);
+
+    var f1v=0,f2v=0,tot=0,cross=0;
+    PTS.forEach(function(p,i){
+      var d=(p.deg-theta)*Math.PI/180, L1=p.r*Math.cos(d), L2=p.r*Math.sin(d);
+      f1v+=L1*L1; f2v+=L2*L2; tot+=p.r*p.r;
+      var hi1=Math.abs(L1)>=HI, hi2=Math.abs(L2)>=HI; if(hi1&&hi2)cross++;
+      var r=rows[i];
+      setBar(r.b1,r.n1,L1,'var(--f1)'); setBar(r.b2,r.n2,L2,'var(--f2)');
+      r.tr.classList.toggle('cross',hi1&&hi2);
+      p.L1=L1; p.L2=L2;
+    });
+
+    $('totVar').textContent=tot.toFixed(2);
+    $('f1var').textContent=f1v.toFixed(2);
+    $('f2var').textContent=f2v.toFixed(2);
+    $('barF1').style.width=(f1v/tot*100)+'%';
+    $('barF2').style.width=(f2v/tot*100)+'%';
+
+    var sb=$('statusBox'),si=$('statusIc'),stx=$('statusText');
+    if(cross===0){
+      sb.style.background='var(--okbg)'; sb.style.borderColor='var(--ok)'; stx.style.color='var(--okd)'; si.style.color='var(--ok)';
+      si.innerHTML=ICONS.ok; stx.textContent='단순 구조 달성 — 각 문항이 한 요인에만 높게 적재됩니다. 어느 요인에 속하는지 한눈에 보이죠.';
+    }else{
+      sb.style.background='var(--warnbg)'; sb.style.borderColor='var(--warn)'; stx.style.color='var(--warnd)'; si.style.color='var(--warn)';
+      si.innerHTML=ICONS.warn; stx.textContent=cross+'개 문항이 교차 적재 상태 — 두 요인에 동시에 걸쳐 있어 해석이 어렵습니다.';
+    }
+
+    PTS.forEach(function(p,i){ p.circle.setAttribute('r', i===hover?'8':'6'); p.circle.setAttribute('stroke-width', i===hover?'2':'1.2'); });
+    rows.forEach(function(r,i){ r.tr.classList.toggle('active', i===hover); });
+
+    var pf1=$('projF1'),pf2=$('projF2'),ft1=$('footF1'),ft2=$('footF2');
+    if(hover!==null){
+      var p=PTS[hover];
+      var f1x=CX+p.L1*u1x*S, f1y=CY-p.L1*u1y*S, f2x=CX+p.L2*u2x*S, f2y=CY-p.L2*u2y*S;
+      pf1.setAttribute('x1',p.sx);pf1.setAttribute('y1',p.sy);pf1.setAttribute('x2',f1x.toFixed(1));pf1.setAttribute('y2',f1y.toFixed(1));pf1.setAttribute('opacity','.9');
+      pf2.setAttribute('x1',p.sx);pf2.setAttribute('y1',p.sy);pf2.setAttribute('x2',f2x.toFixed(1));pf2.setAttribute('y2',f2y.toFixed(1));pf2.setAttribute('opacity','.9');
+      ft1.setAttribute('cx',f1x.toFixed(1));ft1.setAttribute('cy',f1y.toFixed(1));ft1.setAttribute('opacity','1');
+      ft2.setAttribute('cx',f2x.toFixed(1));ft2.setAttribute('cy',f2y.toFixed(1));ft2.setAttribute('opacity','1');
+    }else{ pf1.setAttribute('opacity','0');pf2.setAttribute('opacity','0');ft1.setAttribute('opacity','0');ft2.setAttribute('opacity','0'); }
+  }
+
+  function sync(){ $('sld').value=theta; $('thetaOut').textContent=Math.round(theta)+'°'; }
+  function ease(k){ return k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2; }
+  function setPlay(p){
+    $('playTxt').textContent=p?'정지':'자동 회전';
+    $('playIc').innerHTML=p?'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>':'<polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/>';
+  }
+
+  $('sld').addEventListener('input',function(e){ mode='idle'; setPlay(false); theta=+e.target.value; $('thetaOut').textContent=Math.round(theta)+'°'; render(); });
+  $('playBtn').addEventListener('click',function(){ if(mode==='auto'){mode='idle';setPlay(false);} else {mode='auto';setPlay(true);} });
+  $('alignBtn').addEventListener('click',function(){
+    setPlay(false);
+    if(reduce){ mode='idle'; theta=30; sync(); render(); return; }
+    mode='tween'; twFrom=theta; tw0=performance.now();
+  });
+
+  function loop(now){
+    if(mode==='auto'){ theta=45+30*Math.sin(now*0.0011); sync(); render(); }
+    else if(mode==='tween'){ var k=Math.min(1,(now-tw0)/1000); theta=twFrom+(30-twFrom)*ease(k); sync(); render(); if(k>=1)mode='idle'; }
+    requestAnimationFrame(loop);
+  }
+  sync(); render(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
